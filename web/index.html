@@ -1,0 +1,1256 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>HivisionIDPhotos</title>
+    <style>
+        :root{--primary:#5b8db8;--primary-soft:rgba(91,141,184,.12);--text:#1f2937;--muted:#6b7280;--line:#d9dde5;--soft:#f7f7f8;--danger:#c9362b;--success:#16825d;--bg:#fff;--surface:#fff;--surface-alt:#fafafa;--field:#fff;--text-2:#4b5563;--muted-2:#8b93a1;--line-strong:#cfd4dc;--checker:#eceef2;--track:#eceff3;--chip:#f0f1f3;--danger-bg:#fff0ef;--danger-fg:#aa2d25;--success-bg:#edf8f3;--success-fg:#137153;--warn-bg:#fff4e6;--warn-fg:#c97a1a;--overlay:rgba(255,255,255,.9)}
+        [data-theme="dark"]{--primary:#6fa8dc;--primary-soft:rgba(111,168,220,.16);--text:#d4d4d4;--muted:#9d9d9d;--line:#3e3e42;--soft:#252526;--danger:#e06b60;--success:#4caf88;--bg:#1e1e1e;--surface:#252526;--surface-alt:#2d2d30;--field:#2d2d30;--text-2:#c8c8c8;--muted-2:#9d9d9d;--line-strong:#4a4a4f;--checker:#333338;--track:#3a3a3d;--chip:#333338;--danger-bg:#3a2222;--danger-fg:#f08b80;--success-bg:#1d332b;--success-fg:#79d6ae;--warn-bg:#3a3020;--warn-fg:#e3b557;--overlay:rgba(37,37,38,.9)}
+        html,body{background:var(--bg);color:var(--text)}
+        *{box-sizing:border-box}
+        body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",Arial,sans-serif}
+        button,input,select{font:inherit}
+        button,label{cursor:pointer}
+        .page{width:min(1600px,calc(100% - 40px));margin:0 auto;padding:26px 0 40px}
+        header{display:flex;justify-content:center;padding-bottom:22px;border-bottom:1px solid var(--line)}
+        .brand{display:flex;align-items:center;gap:12px}
+        .brand-logo{width:58px;height:58px;border-radius:9px;object-fit:cover}
+        h1{margin:0;color:var(--primary);font-size:31px;font-weight:650;letter-spacing:.2px}
+        .app-shell{display:block;margin-top:20px}
+        .app-content{min-width:0}
+        .feature-title{margin:0 0 14px;font-size:19px;font-weight:650}
+        .workbench{display:grid;grid-template-columns:minmax(520px,1fr) minmax(480px,1fr);gap:18px;align-items:start}
+        .io-section{display:flex;flex-direction:column;gap:14px}
+        .io-row{display:flex;gap:14px;min-height:0}
+        .io-row>.panel{height:400px;flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+        .io-row .panel-body{flex:1;display:flex;flex-direction:column;min-height:0;padding:0;overflow:hidden;position:relative}
+        /* 图片 / 证件照 / 排版照三个框体统一等高（与「图片」框一致） */
+        .layout-panel{flex:0 0 auto;display:flex;flex-direction:column;height:400px}
+        .layout-panel .panel-body{flex:1;display:flex;flex-direction:column;padding:0;min-height:0}
+        .layout-panel .result-grid{flex:1;height:100%;align-content:stretch;grid-auto-rows:minmax(0,1fr);padding:0}
+        .layout-panel .result-item.wide .result-view{height:auto;flex:1;min-height:0}
+        .io-row .panel-body>.result-item{flex:1;min-height:0;display:flex;flex-direction:column;border:none;border-radius:7px}
+        .io-row .panel-body>.result-item .result-view{flex:1;height:auto;min-height:0;border-radius:7px}
+        .layout-panel .result-item{flex:1;min-height:0;display:flex;flex-direction:column;border:none;border-radius:7px}
+        .layout-panel .result-item .result-view{flex:1;height:auto;min-height:0;border-radius:7px}
+        .upload-box{flex:1 1 0;min-height:0;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px dashed var(--line-strong);border-radius:7px;background:var(--surface-alt);color:var(--muted);text-align:center;position:relative}
+        /* 上传框虚线内缩 10px：与卡片外框保持距离；上传后图片按 contain 完整自适应 */
+        .io-row .panel-body>.upload-box{position:absolute;inset:10px;width:auto;height:auto;margin:0;box-sizing:border-box;border-radius:7px}
+        .upload-preview{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+        .panel{border:1px solid var(--line);border-radius:9px;background:var(--surface);overflow:hidden}
+        /* 四类标题栏（参数设置/图片/证件照/排版照）统一高度，与证件照标题栏一致 */
+        .panel-title{height:34px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-bottom:1px solid var(--line);background:var(--surface-alt);font-size:13px;font-weight:600}
+        .img-close{display:none;border:0;background:transparent;color:var(--muted);cursor:pointer;padding:4px;line-height:0;border-radius:4px;flex:0 0 auto}
+        .img-close:hover{color:var(--danger-fg);background:var(--danger-bg)}
+        .img-close svg{display:block}
+        .panel-body{padding:14px}
+        .upload-box.dragging{border-color:var(--primary);background:var(--primary-soft)}
+        .upload-box.has-image{background-color:var(--surface-alt);background-image:linear-gradient(45deg,var(--checker) 25%,transparent 25%),linear-gradient(-45deg,var(--checker) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,var(--checker) 75%),linear-gradient(-45deg,transparent 75%,var(--checker) 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0}
+        .upload-empty strong{display:block;margin-bottom:6px;color:var(--text-2);font-size:15px}
+        .upload-empty span{font-size:13px}
+        .upload-preview{display:none;position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;object-fit:contain}
+        .upload-box.has-image .upload-empty{display:none}
+        .upload-box.has-image .upload-preview{display:block}
+        #input-file{display:none}
+        .groups{margin-top:14px}
+        .param-box{overflow:hidden;border:1px solid var(--line);border-radius:7px;background:var(--surface)}
+        .param-tabs{display:flex;gap:4px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--surface-alt)}
+        .param-tab{padding:11px 12px 9px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--text-2);font-size:13px}
+        .param-tab:hover{color:var(--primary)}
+        .param-tab.active{border-bottom-color:var(--primary);color:var(--primary);font-weight:600}
+        .param-page{display:none}
+        .param-page.active{display:block}
+        /* hidden 属性必须压过 .inline-row 等显式 display，否则水印关闭后 6 个选项仍显示 */
+        [hidden]{display:none!important}
+        .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:8px}
+        .fields.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+        .inline-row{grid-column:1/-1;display:grid;gap:12px;padding:0}
+        .inline-row.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+        .inline-row.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+        .field.full{grid-column:1/-1}
+        .field.note{margin-top:-8px}
+        .field.note .help{margin:0}
+        .field.divider{grid-column:1/-1;height:0;border-top:1px solid var(--line);margin:-2px 0}
+        .label{display:block;margin-bottom:6px;color:var(--text-2);font-size:13px;font-weight:600}
+        .required{margin-left:3px;color:var(--danger)}
+        .control{width:100%;height:38px;padding:0 10px;border:1px solid var(--line-strong);border-radius:6px;outline:none;background:var(--field);color:var(--text)}
+        .control:focus{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary-soft)}
+        .help{margin:5px 0 0;color:var(--muted-2);font-size:12px;line-height:1.4}
+        .color-row{display:grid;grid-template-columns:42px 1fr;gap:7px}
+        .color-picker{width:42px;height:38px;padding:3px;border:1px solid var(--line-strong);border-radius:6px;background:var(--field)}
+        .optional-file{height:38px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 7px 5px 10px;border:1px solid var(--line-strong);border-radius:6px}
+        .optional-file span{min-width:0;overflow:hidden;color:var(--muted);font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+        .optional-file label{padding:5px 8px;border-radius:5px;background:var(--chip);color:var(--text-2);font-size:12px}
+        .optional-file input{display:none}
+        .start{width:100%;height:42px;margin-top:14px;border:0;border-radius:6px;background:var(--primary);color:#fff;font-weight:600}
+        .start:hover{background:var(--primary);filter:brightness(.92)}
+        .start:disabled{cursor:not-allowed;opacity:.65}
+        .message{display:none;margin-top:10px;padding:9px 11px;border-radius:6px;font-size:13px;line-height:1.5}
+        .message.error{display:block;background:var(--danger-bg);color:var(--danger-fg)}
+        .message.success{display:block;background:var(--success-bg);color:var(--success-fg)}
+        .result-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+        .result-item{min-width:0;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--surface)}
+        .result-item.wide{grid-column:1/-1}
+        .result-label{height:34px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-bottom:1px solid var(--line);background:var(--surface-alt);font-size:13px;font-weight:600}
+        .result-view{height:270px;display:flex;align-items:center;justify-content:center;overflow:hidden;background-color:var(--surface-alt);background-image:linear-gradient(45deg,var(--checker) 25%,transparent 25%),linear-gradient(-45deg,var(--checker) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,var(--checker) 75%),linear-gradient(-45deg,transparent 75%,var(--checker) 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0}
+        .result-item.wide .result-view{height:330px}
+        .result-placeholder{color:var(--muted-2);font-size:13px}
+        .result-view.loading .result-placeholder{display:none}
+        .result-loading{display:none;flex-direction:column;align-items:center;gap:10px;color:var(--muted);font-size:13px}
+        .result-view.loading .result-loading{display:flex}
+        .result-spinner{width:34px;height:34px;border:3px solid var(--primary-soft);border-top-color:var(--primary);border-radius:50%;animation:result-spin .75s linear infinite}
+        @keyframes result-spin{to{transform:rotate(360deg)}}
+        .result-image{display:none;width:100%;height:100%;object-fit:contain}
+        .result-label .result-meta{margin-left:auto;margin-right:26px;color:var(--muted-2);font-size:11px;font-weight:400;white-space:nowrap}
+        .result-label .download{flex:0 0 auto;color:var(--primary);font-size:12px;font-weight:600;text-decoration:none}
+        .single-result .result-view{height:570px}
+        .json-result{display:none;width:100%;padding:20px;background:var(--surface)}
+        .score{display:grid;grid-template-columns:70px 1fr 56px;align-items:center;gap:10px;margin:14px 0}
+        .score-name{font-size:13px}
+        .score-track{height:7px;overflow:hidden;border-radius:99px;background:var(--track)}
+        .score-bar{display:block;height:100%;border-radius:99px;background:var(--primary)}
+        .score-number{text-align:right;color:var(--muted);font-size:12px}
+        @media(max-width:980px){.workbench{grid-template-columns:1fr}.io-row{flex-direction:column}}
+        @media(max-width:760px){body{-webkit-text-size-adjust:100%}.page{width:100%;padding:14px max(12px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}header{padding:0 4px 14px}.brand{min-width:0;gap:9px}.brand-logo{width:42px;height:42px}.brand h1{min-width:0;font-size:20px;line-height:1.2;overflow-wrap:anywhere}.app-shell{display:block;margin-top:14px}.tabs{position:sticky;top:0;z-index:5;flex-direction:row;gap:4px;overflow-x:auto;margin:0 -12px 14px;padding:8px 12px;border-right:0;border-left:0;border-radius:0;scrollbar-width:none}.tabs::-webkit-scrollbar,.param-tabs::-webkit-scrollbar{display:none}.tab{width:auto;min-height:42px;flex:0 0 auto;padding:9px 11px;white-space:nowrap}.feature-title{margin-bottom:12px;font-size:20px}.workbench{gap:14px}.panel-body{padding:12px}.param-tabs{overflow-x:auto;padding:0 6px;scrollbar-width:none}.param-tab{min-height:44px;flex:0 0 auto;padding:11px 9px 9px;white-space:nowrap}.fields{grid-template-columns:1fr;gap:12px;padding:12px}.inline-row{grid-template-columns:1fr}.control{height:44px;font-size:16px}.color-row{grid-template-columns:44px 1fr}.color-picker{width:44px;height:44px}.optional-file{height:44px}.start{height:46px;margin-top:12px}.result-grid{gap:9px}.panel-title,.result-label{padding:0 8px}.result-view{height:210px}.result-item.wide{grid-column:1/-1}.result-item.wide .result-view{height:250px}.single-result .result-view{height:330px}.result-grid:not(.single-result) .result-label .result-meta{display:none}.result-grid:not(.single-result) .result-label .download{margin-left:auto}.score{grid-template-columns:56px 1fr 48px;gap:7px}.json-result{padding:12px}}
+        @media(max-width:360px){.brand h1{font-size:18px}.result-view{height:190px}.result-item.wide .result-view{height:230px}.single-result .result-view{height:300px}}
+        /* 上传框与右侧「标准证件照」子卡等高，底边对齐 */
+        /* ---- 新增功能样式 ---- */
+        /* 开关 */
+        .toggle-row{display:flex;align-items:center;gap:8px}
+        .toggle{position:relative;width:42px;height:24px;flex:0 0 auto}
+        .toggle input{opacity:0;width:0;height:0;position:absolute}
+        .toggle .slider{position:absolute;inset:0;background:var(--line-strong);border-radius:99px;transition:.2s;cursor:pointer}
+        .toggle .slider:before{content:"";position:absolute;height:18px;width:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+        .toggle input:checked+.slider{background:var(--primary)}
+        .toggle input:checked+.slider:before{transform:translateX(18px)}
+        .toggle-label{font-size:13px;color:var(--text-2);font-weight:600}
+        /* 快捷预设按钮组 */
+        .preset-btns{display:flex;gap:6px;align-items:center;height:38px}
+        .preset-btn{flex:1;min-width:0;padding:4px 6px;border:1px solid var(--line-strong);border-radius:5px;background:var(--field);font-size:12px;cursor:pointer;color:var(--text-2);height:38px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+        .preset-btn:hover{border-color:var(--primary);color:var(--primary)}
+        .preset-btn.active{border-color:var(--primary);background:var(--primary-soft);color:var(--primary);font-weight:600}
+        /* 进度条 */
+        .progress-bar-wrap{margin:10px 0;padding:0 2px}
+        .progress-steps{display:flex;justify-content:space-between;margin-bottom:6px}
+        .progress-step{font-size:11px;color:var(--muted-2);text-align:center;flex:1;position:relative}
+        .progress-step::before{content:"";display:block;width:8px;height:8px;border-radius:50%;background:var(--line);margin:0 auto 3px}
+        .progress-step.active{color:var(--primary);font-weight:600}
+        .progress-step.active::before{background:var(--primary)}
+        .progress-step.done{color:var(--success)}
+        .progress-step.done::before{background:var(--success)}
+        .progress-track{height:4px;border-radius:99px;background:var(--track);overflow:hidden}
+        .progress-fill{height:100%;border-radius:99px;background:var(--primary);transition:width .3s;width:0}
+        /* 质量预检徽章 */
+        .quality-checks{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+        .quality-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:600}
+        .quality-badge.ok{background:var(--success-bg);color:var(--success-fg)}
+        .quality-badge.warn{background:var(--warn-bg);color:var(--warn-fg)}
+        .quality-badge.fail{background:var(--danger-bg);color:var(--danger-fg)}
+        /* 前后对比 */
+        .compare-wrap{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+        .compare-img{max-width:100%;max-height:100%;object-fit:contain;transition:opacity .15s}
+
+        /* 设置导入导出 */
+        .settings-row{display:flex;gap:8px;margin-top:8px}
+        .settings-btn{flex:1;padding:6px;border:1px solid var(--line-strong);border-radius:5px;background:var(--field);font-size:12px;cursor:pointer;color:var(--text-2)}
+        .settings-btn:hover{border-color:var(--primary);color:var(--primary)}
+        /* 历史记录 */
+        .history-list{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+        .history-thumb{position:relative;border:1px solid var(--line);border-radius:5px;overflow:hidden;cursor:pointer}
+        .history-thumb img{width:100%;height:80px;object-fit:cover;display:block}
+        .history-thumb .label{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.6);color:#fff;font-size:10px;padding:2px 4px;text-align:center}
+        /* 排版九宫格预设 */
+        .grid-presets{display:flex;gap:6px;height:38px}
+        .grid-preset-btn{flex:1;min-width:0;height:38px;padding:4px 6px;border:1px solid var(--line-strong);border-radius:5px;background:var(--field);font-size:12px;cursor:pointer;color:var(--text-2);display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+        .grid-preset-btn:hover{border-color:var(--primary);color:var(--primary)}
+        .grid-preset-btn.active{border-color:var(--primary);background:var(--primary-soft);color:var(--primary);font-weight:600}
+        /* PDF 导出按钮 */
+
+        /* 主题切换（与启动器共用同一份用户级配置） */
+        .theme-switch{position:absolute;right:0;top:2px;display:flex;align-items:center;gap:6px}
+        .theme-switch span{font-size:12px;color:var(--muted)}
+        .theme-select{height:34px;padding:0 8px;border:1px solid var(--line-strong);border-radius:6px;background:var(--field);color:var(--text);font-size:12px;cursor:pointer}
+    </style>
+</head>
+<body>
+    <div class="page">
+        <header style="position:relative">
+            <div class="theme-switch">
+                <span>主题</span>
+                <select class="theme-select" id="theme-select" aria-label="主题模式">
+                    <option value="system">跟随系统</option>
+                    <option value="dark">深色模式</option>
+                    <option value="light">浅色模式</option>
+                </select>
+            </div>
+            <div class="brand">
+                <img class="brand-logo" src="brand-logo.png" alt="HivisionIDPhotos">
+                <h1>HivisionIDPhotos</h1>
+            </div>
+        </header>
+        <div class="app-shell">
+            <div class="app-content">
+                <main class="workbench">
+            <section>
+                <div class="panel">
+                    <div class="panel-title">参数设置</div>
+                    <div class="panel-body">
+                <div class="groups" id="groups"></div>
+                <div class="progress-bar-wrap" id="progress-wrap" style="display:none">
+                    <div class="progress-steps" id="progress-steps"></div>
+                    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+                </div>
+                <div class="quality-checks" id="quality-checks" style="display:none"></div>
+                <div class="settings-row">
+                    <button class="settings-btn" id="btn-export-settings" type="button">导出设置</button>
+                    <button class="settings-btn" id="btn-import-settings" type="button">导入设置</button>
+                    <button class="settings-btn" id="btn-clear-history" type="button">清空历史</button>
+                </div>
+                <div class="history-list" id="history-list"></div>
+                <button class="start" id="start" type="button">开始制作</button>
+                <div class="message" id="message"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="io-section">
+                <div class="io-row">
+                <div class="panel">
+                    <div class="panel-title">图片<button type="button" class="img-close" id="btn-close-img" title="移除图片"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+                    <div class="panel-body">
+                        <label class="upload-box" id="upload-box" for="input-file">
+                            <span class="upload-empty"><strong>上传图片</strong><span>点击或拖入图片</span></span>
+                            <img class="upload-preview" id="input-preview" alt="上传图片">
+                        </label>
+                        <input id="input-file" type="file" accept="image/*">
+                    </div>
+                </div>
+                <div class="panel" style="background:transparent;overflow:visible">
+                    <div class="panel-body" id="results" style="padding:0"></div>
+                </div>
+                </div>
+                <div class="panel layout-panel">
+                    <div class="panel-body" id="layout-results"></div>
+                </div>
+            </section>
+                </main>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ---- 主题模式（与启动器 / 批量工具共用用户级配置）----------------
+        // 后端读同一份 theme.json；跟随系统时用 matchMedia 实时响应系统切换。
+        const themeSelect=document.getElementById("theme-select")
+        const systemDark=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)")
+        function applyThemeResolved(dark){
+            document.documentElement.dataset.theme=dark?"dark":"light"
+        }
+        async function loadTheme(){
+            try{
+                const resp=await fetch("/api/theme",{cache:"no-store"})
+                if(resp.ok){
+                    const data=await resp.json()
+                    themeSelect.value=data.mode||"system"
+                    applyThemeResolved(!!data.dark)
+                    return
+                }
+            }catch(e){}
+            // 接口不可用时退化为跟随系统，保证页面仍可读
+            themeSelect.value="system"
+            applyThemeResolved(!!(systemDark&&systemDark.matches))
+        }
+        themeSelect.addEventListener("change",async()=>{
+            const mode=themeSelect.value
+            try{
+                const resp=await fetch("/api/theme",{
+                    method:"POST",headers:{"Content-Type":"application/json"},
+                    body:JSON.stringify({mode})
+                })
+                if(resp.ok){
+                    const data=await resp.json()
+                    applyThemeResolved(!!data.dark)
+                }
+            }catch(e){}
+        })
+        if(systemDark&&systemDark.addEventListener){
+            systemDark.addEventListener("change",e=>{
+                if(themeSelect.value==="system")applyThemeResolved(e.matches)
+            })
+        }
+        loadTheme()
+        // 模型目录单一源：creator/model_catalog.py（MATTING_MODELS / FACE_MODELS）。
+        // 前端无法直接 import Python，此处内联一份；改模型列表请同步 catalog 与本数组。
+        const humanModels=[{value:"rmbg",label:"Rmbg"},{value:"birefnet",label:"BiRefNet"},{value:"silueta",label:"Silueta"},{value:"modnetPhotographic",label:"ModnetPhotographic"},{value:"hivisionModnet",label:"HivisionModnet"},{value:"ppMattingV2",label:"PpMatting"}]
+        const faceModels=[{value:"mtcnn",label:"Mtcnn"},{value:"yunet",label:"YuNet"},{value:"retinaface",label:"RetinaFace"}]
+        const boolOptions=[{value:"true",label:"开启"},{value:"false",label:"关闭"}]
+        const presetSizes={
+            renmian:{label:"任免表",height:460,width:376},one:{label:"一寸",height:413,width:295},two:{label:"二寸",height:626,width:413},smallOne:{label:"小一寸",height:378,width:260},smallTwo:{label:"小二寸",height:531,width:413},largeOne:{label:"大一寸",height:567,width:390},largeTwo:{label:"大二寸",height:626,width:413},five:{label:"五寸",height:1499,width:1050},teacher:{label:"教师资格证",height:413,width:295},civil:{label:"国家公务员考试",height:413,width:295},accounting:{label:"初级会计考试",height:413,width:295},cet:{label:"英语四六级考试",height:192,width:144},computer:{label:"计算机等级考试",height:567,width:390},postgraduate:{label:"研究生考试",height:709,width:531},social:{label:"社保卡",height:441,width:358},driver:{label:"电子驾驶证",height:378,width:260},usa:{label:"美国签证",height:600,width:600},japan:{label:"日本签证",height:413,width:295},korea:{label:"韩国签证",height:531,width:413}
+        }
+        const sizeOptions=Object.entries(presetSizes).map(([value,size])=>({value,label:`${size.label}（${size.width}×${size.height}px）`})).concat({value:"custom",label:"自定义尺寸"})
+        const dpi={name:"dpi",label:"DPI",type:"number",value:300,min:1}
+        const matting={name:"human_matting_model",label:"人像分割模型",type:"select",value:"rmbg",options:humanModels}
+        const face={name:"face_detect_model",label:"人脸检测模型",type:"select",value:"mtcnn",options:faceModels}
+
+        const idPhotoGroups=[
+            {title:"核心参数",fields:[
+                {name:"preset_size",label:"证件照尺寸",type:"select",value:"renmian",options:sizeOptions},
+                {name:"custom_height",label:"自定义高度",type:"number",min:1,placeholder:"像素",hidden:true},
+                {name:"custom_width",label:"自定义宽度",type:"number",min:1,placeholder:"像素",hidden:true},
+                {name:"dpi",label:"像素密度DPI",type:"number",placeholder:"留空不设置",min:1},
+                {name:"color",label:"背景颜色",type:"color",value:"#3492C4"},
+                {name:"color_presets",label:"快捷底色",type:"presets",hidden:false},
+                {name:"render",label:"渲染方式",type:"select",value:"1",options:[{value:"0",label:"纯色"},{value:"1",label:"上下渐变"},{value:"2",label:"中心渐变"}]},
+                {name:"matting_only",label:"仅抠图（透明底）",type:"select",value:"false",options:boolOptions},
+                {name:"kb",label:"输出大小KB",type:"number",placeholder:"留空不设置",min:1,help:"按所选输出格式压缩（JPG/PNG/WEBP）"},
+                {name:"output_format",label:"输出格式",type:"select",value:"jpg",options:[{value:"jpg",label:"JPG"},{value:"png",label:"PNG"},{value:"webp",label:"WEBP"}]},
+                {name:"filename_template",label:"输出文件名",type:"text",placeholder:"留空用源文件名",full:true,help:"支持 {name} {size} {color} 占位符"}
+            ]},
+            {title:"高级参数",cols:3,fields:[
+                matting,face,
+                {name:"strict_unify",label:"严格统一人像规格",type:"select",value:"true",options:boolOptions},
+                {name:"head_measure_ratio",label:"面部比例",type:"number",value:0.2,min:0.01,max:1,step:0.01},
+                {name:"head_height_ratio",label:"面部中心高度",type:"number",value:0.45,min:0.01,max:1,step:0.01},
+                {name:"top_distance_max",label:"头顶最大距离",type:"number",value:0.10,min:0,max:0.99,step:0.01},
+                {name:"top_distance_min",label:"头顶最小距离",type:"number",value:0.10,min:0,max:0.99,step:0.01},
+                {name:"whitening_strength",label:"美白",type:"number",value:0,step:1},
+                {name:"brightness_strength",label:"亮度",type:"number",value:0,step:0.1},
+                {name:"contrast_strength",label:"对比度",type:"number",value:0,step:0.1},
+                {name:"sharpen_strength",label:"锐化",type:"number",value:0,step:0.1},
+                {name:"saturation_strength",label:"饱和度",type:"number",value:0,step:0.1}
+            ]},
+            {title:"修补选项",fields:[
+                {name:"clothes_mode",label:"换装类型",type:"select",full:true,value:"none",help:"换装=按性别+编号指定；不换装=保留原衣（不因底部留空而换装，衣服出问题也不兜底）；智能兜底换装=衣服出问题（被抠掉/不完整/两侧底部没贴边/双肩不平衡）时才兜底换装",options:[{value:"dress",label:"换装"},{value:"none",label:"不换装"},{value:"fallback",label:"智能兜底换装"}]},
+                {name:"clothes_gender",label:"性别",type:"select",value:"auto",options:[{value:"auto",label:"自动（按性别判定）"},{value:"male",label:"男装"},{value:"female",label:"女装"}]},
+                {name:"clothes_id",label:"服装编号",type:"number",value:0,min:1,max:20},
+                {name:"clothes_face_detect_model",label:"换装人脸检测模型",type:"select",value:"yunet",hidden:true,options:[{value:"yunet",label:"YuNet"}]},
+                {name:"clothes_parsing_model",label:"换装人体解析模型",type:"select",value:"selfieMulticlass",hidden:true,options:[{value:"selfieMulticlass",label:"Selfie Multiclass"}]},
+                {name:"divider_clothes",type:"divider"},
+                {name:"enhance",label:"低画质增强",type:"select",full:true,value:"off",help:"自动=仅发糊才修；重建=超分重建最清晰但最慢；传统=去噪锐化最快",options:[{value:"auto",label:"自动"},{value:"ai",label:"重建（最清晰但最慢）"},{value:"force",label:"传统"},{value:"off",label:"关闭"}]},
+                {name:"row_fix_a",type:"row",cols:2,children:["red_eye","auto_wb"]},
+                {name:"row_fix_b",type:"row",cols:2,children:["face_align","kill_bg_bleed"]},
+                {name:"red_eye",label:"自动消红眼",type:"select",value:"false",hidden:true,options:boolOptions},
+                {name:"auto_wb",label:"自动白平衡",type:"select",value:"false",hidden:true,options:boolOptions},
+                {name:"face_align",label:"头部倾斜矫正",type:"select",value:"false",hidden:true,help:"仅原图人像倾斜时生效",options:boolOptions},
+                {name:"kill_bg_bleed",label:"背景透出清理",type:"select",value:"true",hidden:true,help:"清除发际/轮廓内侧的半透明底色残圈",options:boolOptions}
+            ]},
+            {title:"排版设置",fields:[
+                {name:"row_layout_paper",type:"row",cols:2,children:["layout_size","layout_orientation"]},
+                {name:"layout_size",label:"相纸尺寸",type:"select",value:"six_inch",options:[{value:"six_inch",label:"六寸"},{value:"five_inch",label:"五寸"},{value:"a4",label:"A4"},{value:"three_r",label:"3R"},{value:"four_r",label:"4R"},{value:"custom",label:"自定义画布"}]},
+                {name:"layout_orientation",label:"相纸方向",type:"select",value:"landscape",options:[{value:"portrait",label:"纵向"},{value:"landscape",label:"横向"}]},
+                {name:"layout_height",label:"画布高度",type:"number",min:1,placeholder:"像素",hidden:true},
+                {name:"layout_width",label:"画布宽度",type:"number",min:1,placeholder:"像素",hidden:true},
+                {name:"row_photo",type:"row",cols:2,children:["photo_size","photo_orientation"]},
+                {name:"photo_size",label:"照片尺寸",type:"select",value:"one",options:sizeOptions,help:"排版时每张照片的规格"},
+                {name:"photo_orientation",label:"照片方向",type:"select",value:"portrait",options:[{value:"portrait",label:"纵向"},{value:"landscape",label:"横向"}]},
+                {name:"photo_height",label:"照片高度",type:"number",min:1,placeholder:"像素",hidden:true},
+                {name:"photo_width",label:"照片宽度",type:"number",min:1,placeholder:"像素",hidden:true},
+                {name:"grid_preset",label:"排版格式",type:"presets",full:true,value:"",options:[{value:"",label:"无"},{value:"2x2",label:"2×2"},{value:"3x3",label:"3×3"},{value:"4x4",label:"4×4"},{value:"custom",label:"自定义"}]},
+                {name:"grid_cols",label:"横向个数",type:"number",min:1,placeholder:"列数",hidden:true},
+                {name:"grid_rows",label:"纵向个数",type:"number",min:1,placeholder:"行数",hidden:true},
+                {name:"crop_line",label:"裁切线",type:"select",full:true,value:"true",options:boolOptions}
+            ]},
+            {title:"水印设置",fields:[
+                {name:"watermark_enabled",label:"水印",type:"select",full:true,value:"false",options:boolOptions},
+                {name:"watermark_text",label:"水印文字",type:"text",placeholder:"例如：仅供XX使用",full:true},
+                {name:"watermark_font",label:"字体",type:"select",value:"simsun",options:[]},
+                {name:"watermark_font_size",label:"字号",type:"number",value:48,min:8,max:200},
+                {name:"watermark_color",label:"颜色",type:"color",value:"#808080"},
+                {name:"watermark_position",label:"位置",type:"select",value:"center",options:[{value:"top-left",label:"左上"},{value:"top-center",label:"上中"},{value:"top-right",label:"右上"},{value:"center-left",label:"左中"},{value:"center",label:"居中"},{value:"center-right",label:"右中"},{value:"bottom-left",label:"左下"},{value:"bottom-center",label:"下中"},{value:"bottom-right",label:"右下"}]},
+                {name:"watermark_rows",label:"行数",type:"number",value:1,min:1,max:10},
+                {name:"watermark_angle",label:"旋转角度",type:"number",value:0,min:-360,max:360,step:1},
+                {name:"row_wm1",type:"row",cols:3,children:["watermark_font","watermark_font_size","watermark_color"]},
+                {name:"row_wm2",type:"row",cols:3,children:["watermark_position","watermark_rows","watermark_angle"]}
+            ]}
+        ]
+
+        const features=[
+            {id:"idphoto",title:"证件照",workflow:true,groups:idPhotoGroups}
+        ]
+
+        // 排版格式：无 / 2x2 / 3x3 / 4x4 / custom，由 applyGridPreset 设置
+        const state={feature:features[0],file:null,inputUrl:null,resultUrls:[],resultBlobs:{},autoDressInfo:null,autoDressError:null,gridPreset:"",busy:false,cancelled:false,ctl:null}
+        const groups=document.getElementById("groups")
+        const results=document.getElementById("results")
+        const inputFile=document.getElementById("input-file")
+        // 字体、结果卡渲染都有先后，多拍几次保证最终一致
+        const syncUploadSoon=()=>{}
+        window.addEventListener("resize",syncUploadSoon)
+        window.addEventListener("load",syncUploadSoon)
+        if(document.fonts&&document.fonts.ready)document.fonts.ready.then(syncUploadSoon)
+        if(window.ResizeObserver&&document.getElementById("results"))new ResizeObserver(syncUploadSoon).observe(document.getElementById("results"))
+        syncUploadSoon()
+
+        const uploadBox=document.getElementById("upload-box")
+        const inputPreview=document.getElementById("input-preview")
+        const start=document.getElementById("start")
+        const message=document.getElementById("message")
+
+        function renderGroups(){
+            groups.innerHTML=""
+            if(state.feature.groups.length===0){bindRelations();return}
+            const box=document.createElement("div");box.className="param-box"
+            const paramTabs=document.createElement("div");paramTabs.className="param-tabs"
+            const paramPages=document.createElement("div");paramPages.className="param-pages"
+            state.feature.groups.forEach((group,index)=>{
+                const button=document.createElement("button");button.type="button";button.className="param-tab"+(index===0?" active":"");button.textContent=group.title
+                const page=document.createElement("div");page.className="param-page"+(index===0?" active":"")
+                const fields=document.createElement("div");fields.className="fields"+(group.cols===3?" cols-3":"")
+                // type:"row" 的子字段已在 row 容器内渲染过，主循环必须跳过，
+                // 否则子字段会重复出现（相纸尺寸/方向曾出现两组重复下拉）
+                const rowChildren=new Set()
+                group.fields.forEach(f=>{if(f.type==="row")(f.children||[]).forEach(c=>rowChildren.add(c))})
+                group.fields.forEach(field=>{if(rowChildren.has(field.name))return;fields.appendChild(createField(field))})
+                page.appendChild(fields)
+                button.addEventListener("click",()=>{
+                    paramTabs.querySelectorAll(".param-tab").forEach(item=>item.classList.remove("active"))
+                    paramPages.querySelectorAll(".param-page").forEach(item=>item.classList.remove("active"))
+                    button.classList.add("active");page.classList.add("active")
+                })
+                paramTabs.appendChild(button);paramPages.appendChild(page)
+            })
+            box.append(paramTabs,paramPages);groups.appendChild(box)
+            bindRelations()
+        }
+
+        function createField(field,forceShow){
+            // 分组分隔线（type:"divider"）：整行宽的一条浅色细线，把「换装类型 / 头部倾斜矫正」分开。
+            if(field.type==="divider"){
+                const line=document.createElement("div");line.className="field full divider"
+                if(field.hidden)line.hidden=true
+                return line
+            }
+            // 纯备注行（type:"note"）：只渲染说明文字，不带控件。写 full 的横跨整行
+            // （一对控件共用一条备注），不写 full 的只占一列，落在对应控件正下方。
+            if(field.type==="note"){
+                const note=document.createElement("div");note.className="field"+(field.full?" full":"")+" note"
+                if(field.hidden)note.hidden=true
+                const text=document.createElement("p");text.className="help";text.textContent=field.note||field.help||""
+                note.appendChild(text);return note
+            }
+            // 内嵌多列行（type:"row"）：通栏容器，内部按 cols 渲染子字段
+            if(field.type==="row"){
+                const wrap=document.createElement("div");wrap.className="field full inline-row cols-"+(field.cols||2);wrap.dataset.row=field.name
+                if(field.hidden)wrap.hidden=true
+                const fieldMap={}
+                state.feature.groups.forEach(g=>g.fields.forEach(f=>fieldMap[f.name]=f))
+                ;(field.children||[]).forEach(name=>{const f=fieldMap[name];if(f)wrap.appendChild(createField(f,true))})
+                return wrap
+            }
+            const row=document.createElement("div");row.className="field"+(field.full?" full":"");row.dataset.row=field.name;if(field.hidden&&!forceShow)row.hidden=true
+            const id="field-"+field.name,label=document.createElement("label");label.className="label";label.htmlFor=id;label.textContent=field.label
+            if(field.required){const required=document.createElement("span");required.className="required";required.textContent="*";label.appendChild(required)}
+            row.appendChild(label)
+            if(field.type==="select"){
+                const control=document.createElement("select");control.id=id;control.className="control";control.dataset.fieldName=field.name
+                field.options.forEach(option=>{const item=document.createElement("option");item.value=option.value;item.textContent=option.label;control.appendChild(item)})
+                control.value=field.value;row.appendChild(control)
+            }else if(field.type==="toggle"){
+                const wrap=document.createElement("div");wrap.className="toggle-row"
+                const toggle=document.createElement("label");toggle.className="toggle"
+                const input=document.createElement("input");input.type="checkbox";input.id=id;input.checked=field.value===true||field.value==="true"
+                const slider=document.createElement("span");slider.className="slider"
+                toggle.append(input,slider)
+                const lbl=document.createElement("span");lbl.className="toggle-label";lbl.textContent=field.label
+                wrap.append(toggle,lbl);row.appendChild(wrap)
+            }else if(field.type==="presets"){
+                if(field.name==="color_presets"){
+                    const wrap=document.createElement("div");wrap.className="preset-btns"
+                    const presets=[["蓝色","#3492C4"],["红色","#C8102E"],["白色","#FFFFFF"],["灰色","#D3D3D3"],["深蓝","#1F5C99"],["浅蓝","#87CEEB"]]
+                    presets.forEach(([name,hex])=>{const btn=document.createElement("button");btn.type="button";btn.className="preset-btn";btn.textContent=name;btn.dataset.color=hex;btn.addEventListener("click",()=>{const c=getControl("color");if(c){c.value=hex;c.dispatchEvent(new Event("input"))}document.querySelectorAll(".preset-btn").forEach(b=>b.classList.remove("active"));btn.classList.add("active")});wrap.appendChild(btn)})
+                    row.appendChild(wrap)
+                }else if(field.name==="grid_preset"){
+                    const wrap=document.createElement("div");wrap.className="grid-presets"
+                    field.options.forEach(opt=>{const btn=document.createElement("button");btn.type="button";btn.className="grid-preset-btn";btn.textContent=opt.label;btn.dataset.value=opt.value;if(opt.value===(field.value||""))btn.classList.add("active");btn.addEventListener("click",()=>{document.querySelectorAll(".grid-preset-btn").forEach(b=>b.classList.remove("active"));btn.classList.add("active");applyGridPreset(opt.value)});wrap.appendChild(btn)})
+                    row.appendChild(wrap)
+                }
+            }else if(field.type==="color"){
+                const wrapper=document.createElement("div");wrapper.className="color-row"
+                const picker=document.createElement("input");picker.type="color";picker.className="color-picker";picker.value=field.value.toLowerCase()
+                const control=document.createElement("input");control.type="text";control.id=id;control.className="control";control.dataset.fieldName=field.name;control.value=field.value.toUpperCase()
+                picker.addEventListener("input",()=>control.value=picker.value.toUpperCase());control.addEventListener("input",()=>{if(/^#[0-9a-fA-F]{6}$/.test(control.value))picker.value=control.value})
+                wrapper.append(picker,control);row.appendChild(wrapper)
+            }else if(field.type==="file"){
+                const wrapper=document.createElement("div");wrapper.className="optional-file"
+                const name=document.createElement("span");name.textContent="未选择图片"
+                const choose=document.createElement("label");choose.textContent="选择图片"
+                const control=document.createElement("input");control.type="file";control.accept="image/*";control.id=id;control.dataset.fieldName=field.name
+                control.addEventListener("change",()=>name.textContent=control.files[0]?control.files[0].name:"未选择图片")
+                choose.appendChild(control);wrapper.append(name,choose);row.appendChild(wrapper)
+            }else{
+                const control=document.createElement("input");control.type=field.type;control.id=id;control.className="control";control.dataset.fieldName=field.name
+                if(field.value!==undefined)control.value=field.value;if(field.placeholder)control.placeholder=field.placeholder;if(field.min!==undefined)control.min=field.min;if(field.max!==undefined)control.max=field.max;if(field.step!==undefined)control.step=field.step
+                row.appendChild(control)
+            }
+            if(field.help){const ctrl=row.querySelector("select,input");if(ctrl)ctrl.title=field.help}
+            return row
+        }
+
+        function bindRelations(){
+            const preset=getControl("preset_size")
+            if(preset){const toggle=()=>{const custom=preset.value==="custom";document.querySelector('[data-row="custom_height"]').hidden=!custom;document.querySelector('[data-row="custom_width"]').hidden=!custom};preset.addEventListener("change",toggle);toggle()}
+            // 服装分类三选一联动：换装/不换装/智能兜底换装。
+            // 只有男装、女装两类（西装/衬衣，含与不含领带）；编号上限随性别变。
+            const clothesMode=getControl("clothes_mode")
+            if(clothesMode){
+                const gender=getControl("clothes_gender"),genderRow=document.querySelector('[data-row="clothes_gender"]')
+                const clothesId=getControl("clothes_id"),idRow=document.querySelector('[data-row="clothes_id"]')
+                const dressOpts=[{v:"male",t:"男装"},{v:"female",t:"女装"}]
+                const fallbackOpts=[{v:"auto",t:"自动（按性别判定）"},{v:"male",t:"男装"},{v:"female",t:"女装"}]
+                const clothesMax={male:20,female:20}
+                const update=()=>{
+                    const mode=clothesMode.value
+                    if(mode==="none"){
+                        if(genderRow)genderRow.hidden=true
+                        if(idRow)idRow.hidden=true
+                        clothesId.disabled=true
+                    }else{
+                        if(genderRow)genderRow.hidden=false
+                        if(idRow)idRow.hidden=false
+                        clothesId.disabled=false
+                        const opts=mode==="dress"?dressOpts:fallbackOpts
+                        gender.innerHTML=""
+                        opts.forEach(o=>{const it=document.createElement("option");it.value=o.v;it.textContent=o.t;gender.appendChild(it)})
+                        if(!opts.some(o=>o.v===gender.value))gender.value=opts[0].v
+                        const max=clothesMax[gender.value]||clothesMax.male
+                        clothesId.min=1;clothesId.max=max
+                        if(Number(clothesId.value)<1||Number(clothesId.value)>max)clothesId.value=1
+                    }
+                }
+                if(gender)gender.addEventListener("change",()=>{
+                    if(clothesMode.value==="dress"&&clothesId)clothesId.max=clothesMax[gender.value]||clothesMax.male
+                })
+                clothesMode.addEventListener("change",update);update()
+            }
+            const layout=getControl("layout_size")
+            if(layout){const toggle=()=>{const custom=layout.value==="custom";document.querySelector('[data-row="layout_height"]').hidden=!custom;document.querySelector('[data-row="layout_width"]').hidden=!custom};layout.addEventListener("change",toggle);toggle()}
+            // 照片尺寸选「自定义尺寸」时显示宽高输入
+            const photoSizeSel=getControl("photo_size")
+            if(photoSizeSel){const toggle=()=>{const custom=photoSizeSel.value==="custom";document.querySelector('[data-row="photo_height"]').hidden=!custom;document.querySelector('[data-row="photo_width"]').hidden=!custom};photoSizeSel.addEventListener("change",toggle);toggle()}
+            // 排版格式默认「无」：行列输入框初始隐藏
+            applyGridPreset(state.gridPreset||"")
+            // 水印开关联动：开=显示水印设置，关=隐藏
+            const wmEnabled=getControl("watermark_enabled")
+            if(wmEnabled){
+                const wmFields=["watermark_text","row_wm1","row_wm2"]
+                const toggle=()=>{
+                    const on=wmEnabled.value==="true"
+                    wmFields.forEach(f=>{const row=document.querySelector(`[data-row="${f}"]`);if(row)row.hidden=!on})
+                }
+                wmEnabled.addEventListener("change",toggle);toggle()
+                // 加载本机已安装字体（显示家族名并用自身字体预览，值仍是字体文件名）
+                const fontSel=getControl("watermark_font")
+                if(fontSel)fillFontSelect(fontSel)
+            }
+        }
+
+        // ---- 水印字体列表 ----
+        // 接口返回 [{file: 字体文件名, name: 字体家族名}]。
+        // 下拉显示家族名（宋体/微软雅黑…），选项用该字体自身渲染预览；
+        // 提交给后端的是文件名——水印绘制按文件名 glob 匹配 Windows 字体目录。
+        let fontListPromise=null
+        function loadFontList(){
+            if(!fontListPromise){
+                fontListPromise=fetch("/api/fonts").then(r=>r.json()).then(d=>{
+                    const list=(d&&d.fonts)||[]
+                    return list.map(item=>typeof item==="string"?{file:item,name:item}:item)
+                }).catch(()=>[])
+            }
+            return fontListPromise
+        }
+        async function fillFontSelect(sel){
+            const fonts=await loadFontList()
+            if(!sel||!fonts.length)return
+            if(sel.options.length===0){
+                fonts.forEach(item=>{
+                    const it=document.createElement("option")
+                    it.value=item.file||item.name
+                    it.textContent=item.name||item.file
+                    it.style.fontFamily=item.name||item.file
+                    sel.appendChild(it)
+                })
+            }
+            // 目标值：导入设置优先，其次字段默认（宋体 simsun），都不可用时取第一项
+            const want=sel.dataset.wanted||"simsun"
+            if(want&&[...sel.options].some(o=>o.value===want))sel.value=want
+            else if(!sel.value)sel.value=sel.options[0].value
+        }
+
+        function renderResults(){
+            clearResultUrls()
+            const results=document.getElementById("results")
+            const layoutResults=document.getElementById("layout-results")
+            if(!results)return
+            if(state.feature.workflow){
+                results.innerHTML=resultItem("standard","证件照",false)
+                if(layoutResults)layoutResults.innerHTML=`<div class="result-grid">${resultItem("layout","排版照",true)}</div>`
+            }else{
+                results.innerHTML=resultItem("single","处理结果",true)
+                if(layoutResults)layoutResults.innerHTML=""
+            }
+            bindDownloads()
+        }
+
+        // 下载按钮：桌面窗口（pywebview）下通过 Python 桥接保存文件，
+        // 浏览器下退化为原生 <a download> 下载
+        // 把 Blob 读成 data URL（供 pywebview 桥接落盘，避免 fetch 在 WebView2 里失败）
+        function blobToDataURL(blob){
+            return new Promise((resolve,reject)=>{
+                const rd=new FileReader();
+                rd.onload=()=>resolve(rd.result);
+                rd.onerror=()=>reject(rd.error||new Error("读取图片失败"));
+                rd.readAsDataURL(blob);
+            });
+        }
+
+        function bindDownloads(){
+            const layoutResults=document.getElementById("layout-results")
+            ;[results,layoutResults].filter(Boolean).forEach(container=>{
+                container.querySelectorAll(".download").forEach(dl=>{
+                if(dl.dataset.bound)return;
+                dl.dataset.bound="1";
+                dl.addEventListener("click",async e=>{
+                    e.preventDefault();
+                    const item=dl.closest(".result-item");
+                    const id=item?item.id.replace("result-",""):"";
+                    const blob=state.resultBlobs[id];
+                    const href=dl.getAttribute("href");
+                    const name=dl.getAttribute("download")||"image.png";
+                    // 桌面窗口：用 Python 桥接把图片保存到“下载”文件夹
+                    if(blob&&window.pywebview&&window.pywebview.api&&window.pywebview.api.save_image){
+                        try{
+                            const dataUrl=await blobToDataURL(blob);
+                            const res=await window.pywebview.api.save_image(dataUrl,name);
+                            if(res&&res.ok){showMessage("已保存到下载文件夹： "+res.path,"success");}
+                            else{showMessage("保存失败： "+((res&&res.msg)||"未知错误"),"error");}
+                        }catch(err){showMessage("保存失败： "+err,"error");}
+                        return;
+                    }
+                    // 浏览器：原生 <a download> 下载
+                    if(href){
+                        const a=document.createElement("a");
+                        a.href=href;a.download=name;
+                        document.body.appendChild(a);a.click();document.body.removeChild(a);
+                    }else{
+                        showMessage("暂无可下载的结果","error");
+                    }
+                });
+            });
+            });
+        }
+
+        function resultItem(id,label,wide){return `<div class="result-item${wide?" wide":""}" id="result-${id}"><div class="result-label"><span>${label}</span><span class="result-meta"></span><a class="download" style="display:none">下载</a></div><div class="result-view"><span class="result-placeholder">暂无结果</span><div class="result-loading"><span class="result-spinner"></span><span>正在处理</span></div><img class="result-image" alt="${label}"><div class="json-result"></div></div></div>`}
+        function getControl(name){return document.querySelector(`[data-field-name="${name}"]`)}
+        function fieldValue(name){const control=getControl(name);return control?control.value.trim():""}
+        // 服装分类三选一：dress=换装 / none=不换装 / fallback=智能兜底换装。
+        // 性别 male/female 换算为后端分类 1/2；auto 留 0 交给性别模型。
+        function clothesMode(){return fieldValue("clothes_mode")||"none"}
+        function clothesCategory(){
+            if(clothesMode()!=="dress")return "0"
+            return {male:"1",female:"2"}[fieldValue("clothes_gender")]||"1"
+        }
+
+        function setFile(file){
+            if(!file||!file.type.startsWith("image/")){showMessage("请选择有效的图片文件","error");return}
+            state.file=file;if(state.inputUrl)URL.revokeObjectURL(state.inputUrl);state.inputUrl=URL.createObjectURL(file);inputPreview.src=state.inputUrl;uploadBox.classList.add("has-image");document.getElementById("btn-close-img").style.display="block";renderResults();clearMessage()
+        }
+
+        function clearResultUrls(){state.resultUrls.forEach(url=>URL.revokeObjectURL(url));state.resultUrls=[];state.resultBlobs={}}
+        function clearMessage(){message.className="message";message.textContent=""}
+        function showMessage(text,type){message.className="message "+type;message.textContent=text}
+        function setBusy(busy,text){
+            state.busy=!!busy
+            // 处理中按钮**保持可点**：再点一下就是取消。若置 disabled=true，
+            // 文案又写「点击取消」，用户点了完全没有反应。
+            start.disabled=false
+            start.textContent=busy?(text||"正在处理…"):"开始制作"
+            start.classList.toggle("is-cancel",!!busy)
+        }
+        function setResultBusy(busy){document.querySelectorAll(".result-view").forEach(view=>view.classList.toggle("loading",busy))}
+
+        // ---- 取消 ----
+        function abortError(){const e=new Error("已取消");e.name="AbortError";return e}
+        function ensureAlive(){if(state.cancelled)throw abortError()}
+        function cancelCurrent(){
+            state.cancelled=true
+            const ctl=state.ctl
+            if(ctl){try{ctl.abort()}catch(e){}}
+            showMessage("已取消，可重新开始","success")
+        }
+
+        async function request(endpoint,formData){
+            ensureAlive()
+            const ctl=new AbortController();state.ctl=ctl
+            // 单步超时与用户取消共用一个 signal：只留 240s 超时的话，
+            // 用户没法中途停下（一张图最慢要跑十几秒模型链）。
+            const timer=setTimeout(()=>{try{ctl.abort()}catch(e){}},240000)
+            let response
+            try{
+                response=await fetch(endpoint,{method:"POST",body:formData,signal:ctl.signal})
+            }catch(e){
+                if(state.cancelled)throw abortError()
+                throw e
+            }finally{
+                clearTimeout(timer)
+                if(state.ctl===ctl)state.ctl=null
+            }
+            ensureAlive()
+            const type=response.headers.get("content-type")||""
+            // 业务错误走 {code,msg} 的响应封装；FastAPI 自身的校验错误（422）
+            // 把说明放在 detail 里。两种都接，避免提示被吞成「图片处理失败」。
+            if(!response.ok){let text="图片处理失败";if(type.includes("application/json")){const data=await response.json();const detail=Array.isArray(data.detail)?data.detail.map(item=>item.msg||"").filter(Boolean).join("；"):data.detail;if(typeof detail==="string"&&detail)text=detail;else if(data.msg)text=data.msg}throw new Error(text)}
+            if(type.includes("application/json"))return{json:await response.json(),type,headers:response.headers}
+            return{blob:await response.blob(),type,headers:response.headers}
+        }
+
+        function append(form,names){names.forEach(name=>{const control=getControl(name);if(!control||control.disabled)return;if(control.type==="file"){if(control.files[0])form.append(name,control.files[0],control.files[0].name)}else if(control.value.trim()!=="")form.append(name,control.value.trim())})}
+
+        function photoSize(){
+            const preset=fieldValue("preset_size");if(preset!=="custom")return presetSizes[preset]
+            const height=Number(fieldValue("custom_height")),width=Number(fieldValue("custom_width"));if(height<1||width<1)throw new Error("请填写自定义证件照尺寸");return{height,width}
+        }
+
+        function idPhotoForm(size){
+            const form=new FormData();form.append("input_image",state.file,state.file.name);form.append("height",size.height);form.append("width",size.width)
+            // 注意：kb 不属于 /idphoto 的参数（后端签名无 kb），目标大小只在
+            // finishPhotoForm 的 /add_background /change_clothes 合成阶段生效。
+            // auto_dress
+            form.append("auto_dress",clothesMode()==="none"?"false":"true")
+            form.append("gender",fieldValue("clothes_gender")||"auto")
+            // 严格统一
+            const strictSel=getControl("strict_unify");if(strictSel)form.append("strict_unify",strictSel.value==="true"?"true":"false")
+            // 低画质增强
+            const enhVal=getControl("enhance");if(enhVal)form.append("enhance",enhVal.value)
+            append(form,["dpi","human_matting_model","face_detect_model","face_align","head_measure_ratio","head_height_ratio","top_distance_max","top_distance_min","whitening_strength","brightness_strength","contrast_strength","sharpen_strength","saturation_strength"])
+            // 红眼消除 + 自动白平衡
+            const redEye=getControl("red_eye");if(redEye)form.append("red_eye",redEye.value==="true"?"true":"false")
+            const autoWb=getControl("auto_wb");if(autoWb)form.append("auto_wb",autoWb.value==="true"?"true":"false")
+            // 背景透出清理：只作用本次请求（后端写进处理上下文，不动全局配置）
+            const bgBleed=getControl("kill_bg_bleed");if(bgBleed)form.append("kill_bg_bleed",bgBleed.value==="true"?"true":"false")
+            // 底色 + 渲染方式：/idphoto 阶段的衣物审查要按用户最终选的底色判断
+            // 「衣服是否融进背景」（蓝衣配蓝底必须用真实底色才判得出来），
+            // 后端只是拿它做审查参考，真正上色仍在 finishPhotoForm 阶段。
+            append(form,["color","render"])
+            return form
+        }
+
+        // 后端 /idphoto 的后处理已经做过换装/贴底时，会把判定随图片一起回传。
+        // 有它就不该再调一次 /auto_dress —— 人像已被穿过衣服、贴过底，第二次必然
+        // 判「无需换装」，界面上就会出现「换了装却提示未达换装阈值」（2026-11-14）。
+        function pipelineDone(info){
+            if(!info)return false;
+            if(info.dressed||info.action==="dress")return true;
+            if(["attach","scale","shift"].includes(info.action))return true;
+            return typeof info.gap_before==="number"&&info.gap_before>=0&&info.gap_before<=0.002;
+        }
+
+        // 悬空判定与换装全部交给后端：单一判定源，避免前后端阈值/采样不一致导致漏判。
+        // 返回 {blob, info, error}，info 为后端回报的判定结果（用于界面显示）。
+        async function autoDress(blob){
+            const form=new FormData();
+            form.append("input_image",blob,"idphoto.png");
+            form.append("category_hint","0");
+            form.append("gender",fieldValue("clothes_gender")||"auto");
+            form.append("enabled","true");
+            const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),240000);
+            state.ctl=controller;
+            try{
+                const resp=await fetch("/auto_dress",{method:"POST",body:form,signal:controller.signal});
+                if(!resp.ok)throw new Error("HTTP "+resp.status);
+                const raw=resp.headers.get("X-Auto-Dress")||"";
+                let info=null;
+                if(raw){try{info=JSON.parse(decodeURIComponent(raw))}catch(e){info=null}}
+                return{blob:await resp.blob(),info,error:null};
+            }catch(e){
+                // 用户点了取消：交给 submit 统一收尾，不要伪装成「换装失败」
+                if(state.cancelled)throw abortError();
+                const timeout=e&&e.name==="AbortError";
+                return{blob,info:null,error:timeout?"自动换装超时（超过 4 分钟）":String((e&&e.message)||e)};
+            }finally{
+                clearTimeout(timer);
+                if(state.ctl===controller)state.ctl=null;
+            }
+        }
+
+        // 把后端判定结果翻译成一句话，显示在最终消息里（让"为什么没换装"可见）
+        function autoDressDetail(info,error){
+            if(error)return "；自动换装失败："+error;
+            if(!info)return "";
+            const pct=v=>(typeof v==="number"&&v>=0)?(v*100).toFixed(1)+"%":"--";
+            if(info.action==="dress"){
+                const cat=info.category===2?"女装":"男装";
+                if(info.pipeline)return "；衣物审查已自动换装（"+cat+(info.clothes_id?(" "+info.clothes_id+" 号"):"")+"）";
+                return "；悬空 "+pct(info.gap_before)+"，已自动换装（"+cat+" "+info.clothes_id+" 号）";
+            }
+            if(info.action==="shift")return "；悬空 "+pct(info.gap_before)+"，服装均未通过，已整体下移贴底";
+            if(info.action==="scale")return "；悬空 "+pct(info.gap_before)+"，已等比放大贴底";
+            if(info.action==="attach"){
+                const grow=(typeof info.portrait_ratio==="number"&&info.portrait_ratio>0)?"（人像高度 "+pct(info.portrait_ratio)+"）":"";
+                return "；底部空隙已贴边"+grow;
+            }
+            if(info.action==="disabled")return "；智能兜底换装已关闭";
+            if(info.action==="skipped")return "；无透明通道，跳过悬空判定";
+            if(info.action==="none"){
+                // 本来就没有悬空：这是「不需要换装」，不是「没达到换装阈值」
+                if(typeof info.gap_before==="number"&&info.gap_before>=0&&info.gap_before<=0.002)return "；底部无悬空，无需换装";
+                const grow=(typeof info.portrait_ratio==="number"&&info.portrait_ratio>0.86)?"，人像高度 "+pct(info.portrait_ratio):"";
+                return "；底部仅 "+pct(info.gap_before)+" 空隙，未达换装阈值"+grow;
+            }
+            if(info.action==="error")return "；"+(info.reason||"自动换装失败");
+            return "";
+        }
+        // 无人脸时后端会降级成「仅抠图」并返回 200：这里必须说清楚，
+        // 否则用户以为拿到的是一张构图正常的证件照。
+        function _autoDressText(base,info){
+            if(info&&info.degraded==="no_face"){
+                return base+"；未检测到人脸，已按「仅抠图」输出（未做构图统一），建议换一张正脸照"
+            }
+            return base
+        }
+        function autoDressText(info,error){return _autoDressText(autoDressDetail(info,error),info)}
+
+        function finishPhotoForm(blob){
+            const form=new FormData();form.append("input_image",blob,"idphoto.png");append(form,["color","dpi","render"]);if(fieldValue("kb")!=="")form.append("kb",fieldValue("kb"))
+            // 输出格式：JPG/PNG/WEBP 均显式传给服务端，由其按格式编码
+            const fmtVal=fieldValue("output_format")
+            if(fmtVal)form.append("image_format",fmtVal)
+            // 水印配置
+            if(fieldValue("watermark_enabled")==="true"){
+                form.append("watermark_config",JSON.stringify({
+                    enabled:true,
+                    text:fieldValue("watermark_text"),
+                    rows:Number(fieldValue("watermark_rows")||1),
+                    angle:Number(fieldValue("watermark_angle")||0),
+                    font:fieldValue("watermark_font")||"",
+                    font_size:Number(fieldValue("watermark_font_size")||48),
+                    position:fieldValue("watermark_position")||"center",
+                    color:fieldValue("watermark_color")||"#808080"
+                }))
+            }
+            const category=clothesCategory();if(category!=="0"){form.append("clothes_category",category);append(form,["clothes_id","clothes_face_detect_model","clothes_parsing_model"])}
+            return{endpoint:category==="0"?"/add_background":"/change_clothes",form}
+        }
+
+        // 排版单图尺寸：来自「照片尺寸」下拉（与证件照尺寸解耦），
+        // 选「自定义尺寸」时取 photo_height/photo_width。
+        function layoutPhotoSize(){
+            const preset=fieldValue("photo_size")
+            let sz
+            if(preset!=="custom"&&presetSizes[preset])sz={...presetSizes[preset]}
+            else{const height=Number(fieldValue("photo_height")),width=Number(fieldValue("photo_width"));if(height<1||width<1)throw new Error("请填写自定义照片尺寸");sz={height,width}}
+            return sz
+        }
+
+        function layoutForm(blob){
+            const size=layoutPhotoSize()
+            const form=new FormData();form.append("input_image",blob,"standard.png");form.append("height",size.height);form.append("width",size.width);append(form,["dpi","crop_line"])
+            // 相纸方向：统一由后端交换宽高（layout_orientation 参数）
+            const orientation=fieldValue("layout_orientation")||"portrait"
+            if(fieldValue("layout_size")==="custom"){if(Number(fieldValue("layout_height"))<1||Number(fieldValue("layout_width"))<1)throw new Error("请填写自定义画布尺寸");append(form,["layout_height","layout_width"])}else form.append("layout_size",fieldValue("layout_size"))
+            form.append("layout_orientation",orientation)
+            form.append("photo_orientation",fieldValue("photo_orientation")||"portrait")
+            // 排版格式：容量检查——超出时提示而非缩放
+            const grid=gridSpec()
+            if(grid){
+                const cap=layoutCapacity(size)
+                if(grid.cols>cap.cols||grid.rows>cap.rows){
+                    throw new Error(`根据当前相纸和照片设置，横向最多支持 ${cap.cols} 张，纵向最多支持 ${cap.rows} 张`)
+                }
+                form.append("grid_rows",grid.rows);form.append("grid_cols",grid.cols)
+            }
+            // 排版照与证件照同口径：沿用全局输出格式与目标 KB。
+            // 服务端 /generate_layout_photos 已支持这两个参数，缺了就会让
+            // 排版照固定输出 PNG 且不受 KB 限制，与界面选择不一致。
+            const fmtVal=fieldValue("output_format");if(fmtVal)form.append("image_format",fmtVal)
+            if(fieldValue("kb")!=="")form.append("kb",fieldValue("kb"))
+            return form
+        }
+        // 排版容量：给定照片尺寸和当前相纸（含方向），计算最多能排几列几行
+        function layoutCapacity(photoSz){
+            let cw,ch
+            const orientation=fieldValue("layout_orientation")||"portrait"
+            if(fieldValue("layout_size")==="custom"){ch=Number(fieldValue("layout_height"));cw=Number(fieldValue("layout_width"))}
+            else{
+                const presets={six_inch:[1795,1205],five_inch:[1500,1051],a4:[3508,2479],three_r:[1500,1051],four_r:[1795,1205]}
+                const p=presets[fieldValue("layout_size")]||presets.six_inch;ch=p[0];cw=p[1]
+            }
+            if(orientation==="landscape"){const t=ch;ch=cw;cw=t}
+            // 照片方向：横向时照片旋转90°，宽高互换影响容量
+            if((fieldValue("photo_orientation")||"portrait")==="landscape"){const t=photoSz.height;photoSz={height:photoSz.width,width:t}}
+            // 不留间隙的绝对上限：floor(画布/照片)
+            return{cols:Math.floor(cw/photoSz.width),rows:Math.floor(ch/photoSz.height)}
+        }
+
+        // 下载文件命名：默认与源文件同名（去掉扩展名）。
+        // 「输出文件名」输入框支持 {name}（源文件名）、{size}（宽x高）、
+        // {color}（背景色 hex），三者可任意组合；后缀由调用处通过 suffix 追加。
+        function sourceBaseName(){
+            const n=(state.file&&state.file.name)?state.file.name:"image";
+            return n.replace(/\.[^.\\/]+$/,"")||"image";
+        }
+        function renderFilename(suffix){
+            const base=sourceBaseName(),tpl=fieldValue("filename_template")
+            let name=base
+            if(tpl){
+                let size="",color=""
+                try{const s=photoSize();size=s.width+"x"+s.height}catch(e){}
+                color=fieldValue("color")||""
+                name=tpl.replace(/\{name\}/g,base).replace(/\{size\}/g,size).replace(/\{color\}/g,color)
+                // 清理 Windows/通用非法文件名字符，避免下载失败
+                name=name.replace(/[\\/:*?"<>|]/g,"_").trim()||base
+            }
+            return name+(suffix||"")
+        }
+
+        function showImage(id,blob,type,name){
+            const item=document.getElementById("result-"+id),image=item.querySelector(".result-image"),placeholder=item.querySelector(".result-placeholder"),meta=item.querySelector(".result-meta"),download=item.querySelector(".download")
+            item.querySelector(".result-view").classList.remove("loading")
+            state.resultBlobs[id]=blob
+            const url=URL.createObjectURL(blob);state.resultUrls.push(url);image.src=url;image.style.display="block";image.style.opacity="1";placeholder.style.display="none"
+            // 下载后缀必须跟随真实编码：服务端 media_type 为 jpeg/png/webp 三种，
+            // 若只判 jpeg 否则 png，WEBP 会被存成 .png（内容与后缀错配）。
+            const ext=type.includes("jpeg")?"jpg":(type.includes("webp")?"webp":"png");download.href=url;download.download=name+"."+ext;download.style.display="";image.onload=()=>meta.textContent=`${image.naturalWidth}×${image.naturalHeight}px · ${(blob.size/1024).toFixed(1)}KB`
+            // 加入历史（只记录证件照；排版照体积大且是拼版结果，不入历史）
+            if(id==="standard")addToHistory(blob,name+"."+ext)
+        }
+
+
+
+        // 单次制作完整流程，唯一实现。
+        async function makeIdPhoto(){
+            const size=photoSize()
+            const mattingOnlySel=getControl("matting_only"),mattingOnly=mattingOnlySel&&mattingOnlySel.value==="true"
+
+            // 质量预检：仅抠图模式跳过（透明底不需要人脸/底色判断）
+            if(!mattingOnly){
+                showProgress()
+                try{
+                    const qc=await runQualityCheck(state.file)
+                    if(qc&&!qc.all_ok){
+                        showMessage("质量预检提示：清晰度/人脸/亮度/尺寸有项不达标，仍可继续处理","error")
+                    }
+                }finally{hideProgress()}
+            }
+
+            setBusy(true,"正在生成证件照，点击取消")
+            const resp=await request("/idphoto",idPhotoForm(size))
+
+            let standardTransparent
+            if(!resp.blob)throw new Error("服务未返回证件照数据")
+            standardTransparent=resp.blob
+            state.autoDressInfo=null;state.autoDressError=null
+            // 单图响应把判定放在响应头 X-Auto-Fix（URL 编码 JSON）
+            const raw=resp.headers.get("X-Auto-Fix")||""
+            if(raw){try{state.autoDressInfo=JSON.parse(decodeURIComponent(raw))}catch(e){state.autoDressInfo=null}}
+            if(state.autoDressInfo)state.autoDressInfo.pipeline=true
+
+            // 仅抠图模式：输出透明 PNG（不合成底色），但仍排版到白纸
+            if(mattingOnly){
+                showImage("standard",standardTransparent,"image/png",renderFilename("_matting"))
+                setBusy(true,"正在生成证件照，点击取消")
+                const ml=await request("/generate_layout_photos",layoutForm(standardTransparent))
+                showImage("layout",ml.blob,ml.type,renderFilename("_layout"))
+                showMessage("仅抠图完成（透明底 PNG）","success")
+                return
+            }
+
+            // 智能兜底换装：后端 /idphoto 已做过一轮，pipelineDone 为真时不重复调用。
+            if(clothesMode()==="fallback"&&!pipelineDone(state.autoDressInfo)){
+                setBusy(true,"正在生成证件照，点击取消")
+                const sd=await autoDress(standardTransparent)
+                standardTransparent=sd.blob;state.autoDressInfo=sd.info;state.autoDressError=sd.error
+            }
+
+            setBusy(true,"正在生成证件照，点击取消")
+            const sr=finishPhotoForm(standardTransparent),standard=await request(sr.endpoint,sr.form)
+            showImage("standard",standard.blob,standard.type,renderFilename())
+
+            setBusy(true,"正在生成证件照，点击取消")
+            const layout=await request("/generate_layout_photos",layoutForm(standard.blob))
+            showImage("layout",layout.blob,layout.type,renderFilename("_layout"))
+        }
+
+        // 兜底把漏出来的英文报错说成人话：后端已尽量翻译，但模型/图像库偶尔
+        // 仍会把英文异常直接抛回来（例如 numpy 的数组布尔判断报错）。
+        function humanizeError(msg){
+            let text=String(msg||"").trim();
+            if(!text)return "处理失败，请重试一次";
+            if(text==="Failed to fetch")return "服务链接失败，请确认程序仍在运行";
+            const rules=[
+                [/truth value of an array/i,"人脸检测结果异常（照片里可能有多张脸或人脸太小），请换一张照片重试"],
+                [/need at least one array to concatenate/i,"这张照片没检测到人脸，请换一张清晰的正脸照片"],
+                [/not enough values to unpack/i,"照片解析失败，请换一张完整、未损坏的照片"],
+                [/(NoneType|IndexError|KeyError)/,"模型或照片数据异常，请重试一次；仍失败请换一张照片"],
+                [/HTTP (4|5)\d\d/,"处理失败，请重试一次"],
+            ];
+            for(const [re,zh] of rules){if(re.test(text))return zh}
+            return /[\u4e00-\u9fff]/.test(text)?text:("处理失败，请重试一次（原始信息："+text+"）");
+        }
+
+        async function submit(){
+            if(!state.file){showMessage("请先选择图片","error");return}
+            renderResults();clearMessage();setResultBusy(true)
+            state.cancelled=false
+            state.autoDressInfo=null;state.autoDressError=null
+            try{
+                await makeIdPhoto()
+                showMessage("处理完成"+autoDressText(state.autoDressInfo,state.autoDressError),"success")
+            }catch(error){
+                if(state.cancelled||(error&&error.name==="AbortError")){
+                    // 取消不是错误：不弹「处理失败」，也不再提示重试
+                    console.info("[cancel] 用户取消本次处理")
+                    showMessage("已取消本次处理，可重新开始","success")
+                }else{
+                    console.warn("[error]",error)
+                    showMessage(humanizeError(error&&error.message),'error')
+                }
+            }finally{
+                state.cancelled=false
+                setResultBusy(false);setBusy(false)
+            }
+        }
+
+        // ---- 进度条 ----
+        const progressWrap=document.getElementById("progress-wrap")
+        const progressSteps=document.getElementById("progress-steps")
+        const progressFill=document.getElementById("progress-fill")
+        const progressLabels=["抠图","美颜","人脸检测","图像调整","后处理"]
+        let progressTimer=null
+        function showProgress(){
+            progressSteps.innerHTML=""
+            progressLabels.forEach((label,i)=>{
+                const step=document.createElement("div");step.className="progress-step";step.textContent=label;step.dataset.idx=i
+                progressSteps.appendChild(step)
+            })
+            progressWrap.style.display="block"
+            let idx=0
+            const stepTime=800
+            progressTimer=setInterval(()=>{
+                if(idx<progressLabels.length){
+                    const step=progressSteps.children[idx]
+                    if(step)step.classList.add("active")
+                    progressFill.style.width=((idx+1)/progressLabels.length*100)+"%"
+                    idx++
+                }else{clearInterval(progressTimer);progressTimer=null}
+            },stepTime)
+        }
+        function hideProgress(){if(progressTimer){clearInterval(progressTimer);progressTimer=null}progressWrap.style.display="none"}
+
+        // ---- 质量预检 ----
+        const qualityChecks=document.getElementById("quality-checks")
+        async function runQualityCheck(file){
+            qualityChecks.style.display="flex";qualityChecks.innerHTML="<span style='color:#8b93a1;font-size:12px'>正在预检…</span>"
+            const form=new FormData();form.append("input_image",file,file.name)
+            try{
+                const resp=await fetch("/quality_check",{method:"POST",body:form})
+                const data=await resp.json()
+                qualityChecks.innerHTML=""
+                const faceLabel=data.face_detect_ok===false?"人脸(检测不可用)":"人脸"
+                const faceVal=data.face_detect_ok===false?"未检测":(data.face_count===1?"1张":data.face_count===0?"未检测到":data.face_count+"张")
+                const faceOk=data.face_detect_ok===false?true:data.face_ok
+                const items=[
+                    ["清晰度",data.sharpness_ok,data.sharpness>=50?"清晰":"模糊"],
+                    [faceLabel,faceOk,faceVal],
+                    ["亮度",data.brightness_ok,data.brightness.toFixed(0)],
+                    ["尺寸",data.size_ok,data.size]
+                ]
+                items.forEach(([label,ok,val])=>{
+                    const badge=document.createElement("span");badge.className="quality-badge "+(!data.face_detect_ok&&label.indexOf("人脸")===0?"warn":ok?"ok":"fail")
+                    badge.textContent=label+": "+(ok?"✓ ":"✗ ")+val;qualityChecks.appendChild(badge)
+                })
+                return data
+            }catch(e){qualityChecks.innerHTML="";return null}
+        }
+
+
+        // ---- 排版格式（无 / 2×2 / 3×3 / 4×4 / 自定义）----
+        // 逻辑统一：后端按「横向个数 × 纵向个数」依据照片尺寸等比缩放，
+        // 整体在相纸画布横、纵双向居中。这里只管行列，不再改证件照尺寸和相纸尺寸。
+        function applyGridPreset(value){
+            state.gridPreset=value||""
+            const colsRow=document.querySelector('[data-row="grid_cols"]')
+            const rowsRow=document.querySelector('[data-row="grid_rows"]')
+            const custom=value==="custom"
+            if(colsRow)colsRow.hidden=!custom
+            if(rowsRow)rowsRow.hidden=!custom
+            const cols=getControl("grid_cols"),rows=getControl("grid_rows")
+            if(value&&!custom){
+                const parts=value.split("x").map(Number)
+                if(parts.length===2&&cols)cols.value=parts[1]   // value "2x2" → 横向 2
+                if(parts.length===2&&rows)rows.value=parts[0]   // 纵向 2
+            }
+            // 自定义时保留用户上一次填写的行列数，不强制清空
+        }
+        // 排版格式对应的实际行列（自定义时取输入框值）
+        function gridSpec(){
+            const value=state.gridPreset
+            if(!value)return null
+            const cols=Number(fieldValue("grid_cols")),rows=Number(fieldValue("grid_rows"))
+            if(cols<1||rows<1)throw new Error("请填写排版格式的横向个数和纵向个数")
+            return{rows,cols}
+        }
+
+        // ---- 设置导入导出 ----
+        // 桌面窗口（pywebview/WebView2）会拦截浏览器原生 <a download>，
+        // 导出必须走 Python 桥接弹「另存为」；浏览器环境才用原生下载兜底。
+        function saveTextFile(text,name){
+            const dataUrl="data:application/json;base64,"+btoa(unescape(encodeURIComponent(text)))
+            const bridge=window.pywebview&&window.pywebview.api
+            if(bridge&&bridge.save_image){
+                return bridge.save_image(dataUrl,name).then(res=>{
+                    if(res&&res.ok)showMessage("设置已导出："+res.path,"success")
+                    else if(!res||res.msg!=="已取消保存")showMessage("导出失败："+((res&&res.msg)||"未知错误"),"error")
+                }).catch(err=>showMessage("导出失败："+err,"error"))
+            }
+            const blob=new Blob([text],{type:"application/json"})
+            const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name
+            document.body.appendChild(a);a.click();document.body.removeChild(a)
+            setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+            showMessage("设置已导出","success")
+        }
+        document.getElementById("btn-export-settings").addEventListener("click",()=>{
+            const data={}
+            document.querySelectorAll('[data-field-name]').forEach(c=>{if(c.type!=="file")data[c.dataset.fieldName]=c.type==="checkbox"?c.checked:c.value})
+            data.gridPreset=state.gridPreset||""
+            const d=new Date(),pad=n=>String(n).padStart(2,"0")
+            const stamp=d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"-"+pad(d.getHours())+pad(d.getMinutes())
+            saveTextFile(JSON.stringify(data,null,2),"证件照设置_"+stamp+".json")
+        })
+        document.getElementById("btn-import-settings").addEventListener("click",()=>{
+            const input=document.createElement("input");input.type="file";input.accept=".json,application/json"
+            input.addEventListener("change",()=>{
+                const file=input.files[0];if(!file)return
+                const reader=new FileReader()
+                reader.onload=()=>{
+                    try{
+                        const data=JSON.parse(reader.result)
+                        if(!data||typeof data!=="object"||Array.isArray(data))throw new Error("bad format")
+                        let applied=0
+                        document.querySelectorAll('[data-field-name]').forEach(c=>{
+                            const name=c.dataset.fieldName
+                            if(data[name]===undefined)return
+                            if(c.type==="checkbox")c.checked=!!data[name]
+                            else c.value=data[name]
+                            // 逐项触发联动（自定义画布显隐、水印开关、换装模式等），
+                            // 相当于用户逐个改动；不再重复 bindRelations 造成监听器叠加。
+                            c.dispatchEvent(new Event("input"))
+                            c.dispatchEvent(new Event("change"))
+                            applied++
+                        })
+                        // 字体下拉异步加载：记住目标值，字体列表到位后再选中
+                        const fontSel=getControl("watermark_font")
+                        if(fontSel&&data.watermark_font){fontSel.dataset.wanted=data.watermark_font;fillFontSelect(fontSel)}
+                        // 排版格式按钮态 + 行列显隐
+                        const gp=data.gridPreset||""
+                        state.gridPreset=gp
+                        document.querySelectorAll(".grid-preset-btn").forEach(b=>{
+                            b.classList.toggle("active",(b.dataset.value||"")===gp)
+                        })
+                        applyGridPreset(gp)
+                        showMessage(applied?"设置已导入（"+applied+" 项）":"文件里没有可导入的设置","success")
+                    }catch(e){showMessage("导入失败：文件格式错误","error")}
+                }
+                reader.readAsText(file)
+            })
+            input.click()
+        })
+
+        // ---- 处理历史 ----
+        const historyList=document.getElementById("history-list")
+        document.getElementById("btn-clear-history").addEventListener("click",()=>{localStorage.removeItem("idphoto_history");renderHistory()})
+        function addToHistory(blob,name){
+            // 历史只存 132px 缩略图。直接存整张成品的 dataURL 的话：一张
+            // 300dpi PNG 常有 0.5~1.5MB，base64 后再涨 33%，存到第 3~5 张就
+            // 撞 localStorage 5MB 配额，setItem 抛未捕获异常，
+            // 历史从此静默失效（且每次处理都白读一次大文件）。
+            const url=URL.createObjectURL(blob)
+            const img=new Image()
+            img.onload=()=>{
+                try{
+                    const maxSide=132
+                    const scale=Math.min(1,maxSide/Math.max(img.naturalWidth||1,img.naturalHeight||1))
+                    const w=Math.max(1,Math.round((img.naturalWidth||maxSide)*scale))
+                    const h=Math.max(1,Math.round((img.naturalHeight||maxSide)*scale))
+                    const canvas=document.createElement("canvas")
+                    canvas.width=w;canvas.height=h
+                    canvas.getContext("2d").drawImage(img,0,0,w,h)
+                    pushHistory({name,thumb:canvas.toDataURL("image/jpeg",0.62),time:Date.now()})
+                }catch(e){
+                    console.warn("[history] 生成缩略图失败，跳过本次记录",e)
+                }finally{
+                    URL.revokeObjectURL(url)
+                }
+            }
+            img.onerror=()=>URL.revokeObjectURL(url)
+            img.src=url
+        }
+        function pushHistory(item){
+            let history=[]
+            try{
+                const parsed=JSON.parse(localStorage.getItem("idphoto_history")||"[]")
+                history=Array.isArray(parsed)?parsed:[]
+            }catch(e){history=[]}
+            history.unshift(item)
+            if(history.length>8)history.length=8
+            // 配额仍不够就丢最旧的再试：绝不让 QuotaExceededError 冒到外面
+            for(let i=0;i<4;i++){
+                try{localStorage.setItem("idphoto_history",JSON.stringify(history));break}
+                catch(e){if(history.length<=1){console.warn("[history] 本地存储已满，放弃本次记录",e);break}history.pop()}
+            }
+            renderHistory()
+        }
+        function renderHistory(){
+            try{
+                // 旧缓存里可能存过排版照（文件名带 _layout），渲染时过滤掉；
+                // 新数据只记证件照，不会再产生这类条目
+                const history=JSON.parse(localStorage.getItem("idphoto_history")||"[]")
+                    .filter(item=>!/_layout\.[a-z]+$/i.test(item.name||""))
+                historyList.innerHTML=""
+                history.forEach(item=>{
+                    const div=document.createElement("div");div.className="history-thumb"
+                    div.title="点击保存这张证件照"
+                    const img=document.createElement("img");img.src=item.thumb
+                    const lbl=document.createElement("div");lbl.className="label";lbl.textContent=item.name
+                    div.append(img,lbl);div.addEventListener("click",async ()=>{
+                        // 桌面窗口不能触发 <a download>，同样走桥接另存为
+                        const bridge=window.pywebview&&window.pywebview.api
+                        if(bridge&&bridge.save_image){
+                            try{
+                                const res=await bridge.save_image(item.thumb,item.name)
+                                if(res&&res.ok)showMessage("已保存："+res.path,"success")
+                                else if(!res||res.msg!=="已取消保存")showMessage("保存失败："+((res&&res.msg)||"未知错误"),"error")
+                            }catch(err){showMessage("保存失败："+err,"error")}
+                            return
+                        }
+                        const a=document.createElement("a");a.href=item.thumb;a.download=item.name
+                        document.body.appendChild(a);a.click();document.body.removeChild(a)
+                    })
+                    historyList.appendChild(div)
+                })
+            }catch(e){}
+        }
+        renderHistory()
+
+
+        inputFile.addEventListener("change",()=>setFile(inputFile.files[0]))
+        uploadBox.addEventListener("dragover",event=>{event.preventDefault();uploadBox.classList.add("dragging")})
+        uploadBox.addEventListener("dragleave",()=>uploadBox.classList.remove("dragging"))
+        uploadBox.addEventListener("drop",event=>{event.preventDefault();uploadBox.classList.remove("dragging");setFile(event.dataTransfer.files[0])})
+        document.getElementById("btn-close-img").addEventListener("click",()=>{
+            state.file=null;
+            if(state.inputUrl){URL.revokeObjectURL(state.inputUrl);state.inputUrl=null}
+            inputPreview.src="";
+            uploadBox.classList.remove("has-image");
+            document.getElementById("btn-close-img").style.display="none";
+            renderResults();clearMessage();clearResultUrls()
+        })
+        start.addEventListener("click",()=>{
+            // 处理中再点一下 = 取消（按钮不再 disabled，文案也写「点击取消」）
+            if(state.busy){cancelCurrent();return}
+            submit()
+        })
+        renderGroups();renderResults()
+    </script>
+</body>
+</html>

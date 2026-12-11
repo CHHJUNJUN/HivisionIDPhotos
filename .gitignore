@@ -1,0 +1,19 @@
+# ---- Python 缓存与构建产物 ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/work/
+build/pkgs/
+dist/
+
+# ---- 便携运行时与模型权重（不入库，按需下载） ----
+python/
+tools/WebView2/
+creator/models/*
+!creator/models/.gitkeep
+
+# ---- 本地运行标记与临时输出 ----
+docs/*.version
+*.log
+*.tmp
